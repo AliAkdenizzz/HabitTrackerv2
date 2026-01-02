@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { History, ArrowLeft, ArrowRight, LogOut } from "lucide-react";
+import { History, ArrowLeft, ArrowRight, LogOut, Save } from "lucide-react";
 import { useDailyData } from "@/hooks/use-daily-data";
 import { useAuth } from "@/lib/hooks/use-auth";
+import { Toast } from "@/components/ui/toast";
 import {
   SleepCard,
   BookCard,
@@ -20,6 +21,8 @@ export default function Home() {
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [showToast, setShowToast] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const { data, updateSection } = useDailyData(currentDate);
 
@@ -27,6 +30,33 @@ export default function Home() {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + offset);
     setCurrentDate(d.toISOString().split("T")[0]);
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const response = await fetch("/api/entries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          date: currentDate,
+          data,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Kaydetme başarısız");
+      }
+
+      setShowToast(true);
+    } catch (error) {
+      console.error("Save error:", error);
+      alert("Kaydetme sırasında bir hata oluştu!");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -51,6 +81,16 @@ export default function Home() {
           </div>
 
           <div className="flex gap-2">
+            {/* Save Button */}
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="p-2.5 rounded-lg bg-violet-600 border border-violet-500 text-white hover:bg-violet-700 hover:border-violet-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Veritabanına Kaydet"
+            >
+              <Save className={`w-5 h-5 ${isSaving ? "animate-pulse" : ""}`} />
+            </button>
+
             {/* History Button */}
             <button
               onClick={() => router.push("/history")}
@@ -140,6 +180,13 @@ export default function Home() {
           />
         </div>
       </main>
+
+      {/* Toast Notification */}
+      <Toast
+        message="Veriler başarıyla kaydedildi!"
+        show={showToast}
+        onClose={() => setShowToast(false)}
+      />
     </div>
   );
 }

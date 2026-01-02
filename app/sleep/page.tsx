@@ -3,13 +3,20 @@
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { SleepCard } from "@/components/trackers/sleep-card";
 import { useDailyData } from "@/hooks/use-daily-data";
+import { useSaveEntry } from "@/hooks/use-save-entry";
+import { Toast } from "@/components/ui/toast";
 
 export default function SleepPage() {
   const today = new Date().toISOString().split("T")[0];
   const { data, updateSection } = useDailyData(today);
+  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+
+  const handleSave = () => {
+    saveEntry(today, data);
+  };
 
   return (
-    <DetailPageLayout title="Uyku & Rejenerasyon">
+    <DetailPageLayout title="Uyku & Rejenerasyon" onSave={handleSave} isSaving={isSaving}>
       <div className="space-y-6">
         {/* Tracker Card */}
         <SleepCard
@@ -28,6 +35,13 @@ export default function SleepPage() {
           />
         </div>
       </div>
+
+      {/* Toast Notification */}
+      <Toast
+        message="Veriler başarıyla kaydedildi!"
+        show={showToast}
+        onClose={() => setShowToast(false)}
+      />
     </DetailPageLayout>
   );
 }

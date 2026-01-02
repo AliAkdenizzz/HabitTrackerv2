@@ -3,13 +3,20 @@
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { BookCard } from "@/components/trackers/book-card";
 import { useDailyData } from "@/hooks/use-daily-data";
+import { useSaveEntry } from "@/hooks/use-save-entry";
+import { Toast } from "@/components/ui/toast";
 
 export default function BookPage() {
   const today = new Date().toISOString().split("T")[0];
   const { data, updateSection } = useDailyData(today);
+  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+
+  const handleSave = () => {
+    saveEntry(today, data);
+  };
 
   return (
-    <DetailPageLayout title="Derin Okuma & Flow">
+    <DetailPageLayout title="Derin Okuma & Flow" onSave={handleSave} isSaving={isSaving}>
       <div className="space-y-6">
         {/* Tracker Card */}
         <BookCard
@@ -39,6 +46,12 @@ export default function BookPage() {
           />
         </div>
       </div>
+
+      <Toast
+        message="Veriler başarıyla kaydedildi!"
+        show={showToast}
+        onClose={() => setShowToast(false)}
+      />
     </DetailPageLayout>
   );
 }

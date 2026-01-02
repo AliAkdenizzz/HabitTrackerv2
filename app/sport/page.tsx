@@ -3,13 +3,20 @@
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { SportCard } from "@/components/trackers/sport-card";
 import { useDailyData } from "@/hooks/use-daily-data";
+import { useSaveEntry } from "@/hooks/use-save-entry";
+import { Toast } from "@/components/ui/toast";
 
 export default function SportPage() {
   const today = new Date().toISOString().split("T")[0];
   const { data, updateSection } = useDailyData(today);
+  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+
+  const handleSave = () => {
+    saveEntry(today, data);
+  };
 
   return (
-    <DetailPageLayout title="PPL Antrenman">
+    <DetailPageLayout title="PPL Antrenman" onSave={handleSave} isSaving={isSaving}>
       <div className="space-y-6">
         {/* Tracker Card */}
         <SportCard
@@ -28,6 +35,12 @@ export default function SportPage() {
           />
         </div>
       </div>
+
+      <Toast
+        message="Veriler başarıyla kaydedildi!"
+        show={showToast}
+        onClose={() => setShowToast(false)}
+      />
     </DetailPageLayout>
   );
 }
