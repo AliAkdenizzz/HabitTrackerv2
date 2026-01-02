@@ -40,7 +40,8 @@ export function convertToCSV(date: string, data: DailyEntry): string {
 
   // Swimming Data
   rows.push(`Swimming,Attended,${data.swimming.attended}`);
-  rows.push(`Swimming,Duration (min),${data.swimming.duration_minutes}`);
+  rows.push(`Swimming,Duration (min),${data.swimming.duration}`);
+  rows.push(`Swimming,Pre Swim Mood,${data.swimming.pre_swim_mood}`);
   rows.push(`Swimming,Post Swim Mood,${data.swimming.post_swim_mood}`);
 
   // Vitamin Data
@@ -50,13 +51,13 @@ export function convertToCSV(date: string, data: DailyEntry): string {
   });
 
   // Diet Data
-  rows.push(`Diet,Morning Weight (kg),${data.diet.morning_weight}`);
-  rows.push(`Diet,Evening Weight (kg),${data.diet.evening_weight}`);
+  rows.push(`Diet,Morning Weight (kg),${data.diet.weight_morning}`);
+  rows.push(`Diet,Evening Weight (kg),${data.diet.weight_evening}`);
   data.diet.meals.forEach((meal, idx) => {
     rows.push(`Diet,Meal ${idx + 1} Content,${meal.content}`);
     rows.push(`Diet,Meal ${idx + 1} Calories,${meal.calories}`);
   });
-  rows.push(`Diet,Diet Adherence,${data.diet.diet_adherence}`);
+  rows.push(`Diet,Daily Plan Adherence,${data.diet.daily_plan_adherence}`);
 
   return rows.join("\n");
 }
