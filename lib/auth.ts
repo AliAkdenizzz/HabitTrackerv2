@@ -1,8 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt, { SignOptions } from "jsonwebtoken";
+import type { StringValue } from "ms";
 
 const JWT_SECRET = (process.env.JWT_SECRET || "fallback-secret-key") as string;
-const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN || "7d") as string;
+const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN || "7d") as StringValue;
 
 export interface UserPayload {
   id: number;
