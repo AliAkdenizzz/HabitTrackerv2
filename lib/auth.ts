@@ -1,8 +1,8 @@
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import jwt, { SignOptions } from "jsonwebtoken";
 
-const JWT_SECRET: string = process.env.JWT_SECRET || "fallback-secret-key";
-const JWT_EXPIRES_IN: string = process.env.JWT_EXPIRES_IN || "7d";
+const JWT_SECRET = (process.env.JWT_SECRET || "fallback-secret-key") as string;
+const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN || "7d") as string;
 
 export interface UserPayload {
   id: number;
@@ -26,9 +26,10 @@ export async function verifyPassword(
 
 // Generate JWT token
 export function generateToken(payload: UserPayload): string {
-  return jwt.sign(payload, JWT_SECRET, {
+  const options: SignOptions = {
     expiresIn: JWT_EXPIRES_IN,
-  });
+  };
+  return jwt.sign(payload, JWT_SECRET, options);
 }
 
 // Verify JWT token
