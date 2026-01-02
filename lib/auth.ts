@@ -27,7 +27,7 @@ export async function verifyPassword(
 // Generate JWT token
 export function generateToken(payload: UserPayload): string {
   return jwt.sign(payload, JWT_SECRET, {
-    expiresIn: JWT_EXPIRES_IN,
+    expiresIn: JWT_EXPIRES_IN as string,
   });
 }
 
