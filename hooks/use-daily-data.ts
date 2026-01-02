@@ -95,7 +95,7 @@ export function useDailyData(date: string) {
     localStorage.setItem(`lifeos_${date}`, JSON.stringify(dataToSave));
   }, [data, date]);
 
-  const updateSection = <T extends keyof DailyEntry>(
+  const updateSection = <T extends Exclude<keyof DailyEntry, "date">>(
     section: T,
     key: keyof DailyEntry[T],
     value: any
@@ -103,7 +103,7 @@ export function useDailyData(date: string) {
     setData((prev) => ({
       ...prev,
       [section]: {
-        ...prev[section],
+        ...(prev[section] as object),
         [key]: value,
       },
     }));

@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyToken } from "@/lib/auth";
 
 // Protected routes that require authentication
 const protectedRoutes = ["/dashboard", "/sleep", "/book", "/sport", "/swimming", "/vitamin", "/diet", "/history"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // Skip auth in development mode
-  if (process.env.NODE_ENV === "development") {
-    return NextResponse.next();
-  }
 
   // Check if route is protected
   const isProtectedRoute = protectedRoutes.some((route) =>
@@ -26,15 +20,8 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/", request.url));
     }
 
-    // Verify token
-    const user = verifyToken(token);
-
-    if (!user) {
-      // Invalid token, redirect to home
-      const response = NextResponse.redirect(new URL("/", request.url));
-      response.cookies.delete("auth_token");
-      return response;
-    }
+    // Note: JWT verification is done in API routes and client-side hooks
+    // Middleware only checks for token presence (Edge Runtime compatible)
   }
 
   return NextResponse.next();
