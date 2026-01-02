@@ -58,33 +58,70 @@ export function getInitialState(dateStr: string): DailyEntry {
 
 export function useDailyData(date: string) {
   const [data, setData] = useState<DailyEntry>(getInitialState(date));
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load from localStorage on mount and date change
+  // Load from database first, then localStorage as fallback
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const saved = localStorage.getItem(`lifeos_${date}`);
-    if (saved) {
+    const loadData = async () => {
+      setIsLoading(true);
+      const initialState = getInitialState(date);
+
       try {
-        const parsed = JSON.parse(saved);
-        const initialState = getInitialState(date);
-        const merged = {
-          ...initialState,
-          ...parsed,
-          sleep: { ...initialState.sleep, ...(parsed.sleep || {}) },
-          book: { ...initialState.book, ...(parsed.book || {}) },
-          sport: { ...initialState.sport, ...(parsed.sport || {}) },
-          swimming: { ...initialState.swimming, ...(parsed.swimming || {}) },
-          diet: { ...initialState.diet, ...(parsed.diet || {}) },
-          vitamin: { ...initialState.vitamin, ...(parsed.vitamin || {}) },
-        };
-        setData(merged);
-      } catch (e) {
-        setData(getInitialState(date));
+        // First try to load from database
+        const response = await fetch(`/api/entries?date=${date}`);
+        if (response.ok) {
+          const result = await response.json();
+          if (result.data) {
+            // Database has data - use it
+            const merged = {
+              ...initialState,
+              ...result.data,
+              sleep: { ...initialState.sleep, ...(result.data.sleep || {}) },
+              book: { ...initialState.book, ...(result.data.book || {}) },
+              sport: { ...initialState.sport, ...(result.data.sport || {}) },
+              swimming: { ...initialState.swimming, ...(result.data.swimming || {}) },
+              diet: { ...initialState.diet, ...(result.data.diet || {}) },
+              vitamin: { ...initialState.vitamin, ...(result.data.vitamin || {}) },
+            };
+            setData(merged);
+            // Also update localStorage
+            localStorage.setItem(`lifeos_${date}`, JSON.stringify(merged));
+            setIsLoading(false);
+            return;
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load from database:", error);
       }
-    } else {
-      setData(getInitialState(date));
-    }
+
+      // Fallback to localStorage
+      const saved = localStorage.getItem(`lifeos_${date}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const merged = {
+            ...initialState,
+            ...parsed,
+            sleep: { ...initialState.sleep, ...(parsed.sleep || {}) },
+            book: { ...initialState.book, ...(parsed.book || {}) },
+            sport: { ...initialState.sport, ...(parsed.sport || {}) },
+            swimming: { ...initialState.swimming, ...(parsed.swimming || {}) },
+            diet: { ...initialState.diet, ...(parsed.diet || {}) },
+            vitamin: { ...initialState.vitamin, ...(parsed.vitamin || {}) },
+          };
+          setData(merged);
+        } catch (e) {
+          setData(initialState);
+        }
+      } else {
+        setData(initialState);
+      }
+      setIsLoading(false);
+    };
+
+    loadData();
   }, [date]);
 
   // Auto-save to localStorage whenever data changes
@@ -109,5 +146,5 @@ export function useDailyData(date: string) {
     }));
   };
 
-  return { data, setData, updateSection };
+  return { data, setData, updateSection, isLoading };
 }
