@@ -22,8 +22,10 @@ export function convertToCSV(date: string, data: DailyEntry): string {
   rows.push(`Sleep,Morning Energy Score,${data.sleep.morning_energy_score}`);
 
   // Book Data
-  rows.push(`Book,Session Journey 1 (min),${data.book.session_journey_1}`);
-  rows.push(`Book,Session Journey 2 (min),${data.book.session_journey_2}`);
+  data.book.sessions.forEach((session, idx) => {
+    rows.push(`Book,Session ${idx + 1} Label,${session.label}`);
+    rows.push(`Book,Session ${idx + 1} (min),${session.minutes}`);
+  });
   rows.push(`Book,Session Night (min),${data.book.session_night}`);
   rows.push(`Book,Interruptions ZK,${data.book.interruptions_zk}`);
   rows.push(`Book,Interruptions FK,${data.book.interruptions_fk}`);
@@ -31,6 +33,8 @@ export function convertToCSV(date: string, data: DailyEntry): string {
   rows.push(`Book,Flow Recovery Count,${data.book.flow_recovery_count}`);
   rows.push(`Book,Flow State Achieved,${data.book.flow_state_achieved}`);
   rows.push(`Book,Post Reading Mood,${data.book.post_reading_mood}`);
+  rows.push(`Book,Streak Target,${data.book.streak_target}`);
+  rows.push(`Book,Current Streak,${data.book.current_streak}`);
 
   // Sport Data
   rows.push(`Sport,Workout Type,${data.sport.workout_type}`);
