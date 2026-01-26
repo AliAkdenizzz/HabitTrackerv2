@@ -180,7 +180,7 @@ export function BookCard({ data, updateSection }: BookCardProps) {
             </div>
             <InputNumber
               value={session.minutes}
-              onChange={(v) => updateSessionMinutes(session.id, v)}
+              onChange={(v) => updateSessionMinutes(session.id, Number(v) || 0)}
               placeholder="0"
             />
           </div>
