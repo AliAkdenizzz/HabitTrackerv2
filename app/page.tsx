@@ -38,7 +38,7 @@ export default function AuthPage() {
         {/* Logo */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-black tracking-tighter bg-gradient-to-r from-white via-violet-200 to-violet-400 bg-clip-text text-transparent mb-2">
-            LifeOS<span className="text-violet-600">.</span>
+            Habitat<span className="text-violet-600">.</span>
           </h1>
           <p className="text-zinc-500 text-sm">
             Hayatınızı optimize edin

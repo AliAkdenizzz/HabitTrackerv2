@@ -13,6 +13,7 @@ import {
   SwimmingCard,
   VitaminCard,
   DietCard,
+  RoutineCard,
 } from "@/components/trackers";
 
 export default function Home() {
@@ -71,7 +72,7 @@ export default function Home() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-violet-200 to-violet-400 bg-clip-text text-transparent">
-              LifeOS<span className="text-violet-600">.</span>
+              Habitat<span className="text-violet-600">.</span>
             </h1>
             {user && (
               <p className="text-xs text-zinc-500 mt-1">
@@ -171,6 +172,13 @@ export default function Home() {
             data={data.vitamin}
             updateSection={(key, value) =>
               updateSection("vitamin", key, value)
+            }
+          />
+
+          <RoutineCard
+            data={data.routine}
+            updateSection={(key, value) =>
+              updateSection("routine", key, value)
             }
           />
 

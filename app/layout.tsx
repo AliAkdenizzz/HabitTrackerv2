@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "LifeOS",
+  title: "Habitat",
   description: "Kişisel yaşam takip uygulaması",
 };
 

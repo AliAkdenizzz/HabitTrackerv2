@@ -5,6 +5,9 @@ import { SportCard } from "@/components/trackers/sport-card";
 import { useDailyData } from "@/hooks/use-daily-data";
 import { useSaveEntry } from "@/hooks/use-save-entry";
 import { Toast } from "@/components/ui/toast";
+import { ExerciseTable } from "@/components/ui/exercise-table";
+import { WORKOUT_PROGRAMS } from "@/lib/workout-programs";
+import { Exercise } from "@/types";
 
 export default function SportPage() {
   const today = new Date().toISOString().split("T")[0];
@@ -23,6 +26,27 @@ export default function SportPage() {
           data={data.sport}
           updateSection={(key, value) => updateSection("sport", key, value)}
         />
+
+        {/* Exercise Table */}
+        {data.sport.workout_type !== "Rest" && WORKOUT_PROGRAMS[data.sport.workout_type] && (
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+            <h3 className="text-sm font-bold text-zinc-400 uppercase tracking-wider mb-4">
+              {data.sport.workout_type} Program
+            </h3>
+            <ExerciseTable
+              program={WORKOUT_PROGRAMS[data.sport.workout_type]}
+              exercises={data.sport.exercises?.[data.sport.workout_type] || []}
+              onChange={(exercises: Exercise[]) => {
+                const newExercises = {
+                  ...data.sport.exercises,
+                  [data.sport.workout_type]: exercises,
+                };
+                updateSection("sport", "exercises", newExercises);
+              }}
+              isVolumeDay={data.sport.workout_type === "Push V" || data.sport.workout_type === "Pull V"}
+            />
+          </div>
+        )}
 
         {/* Notes Section */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">

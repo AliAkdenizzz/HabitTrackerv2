@@ -1,7 +1,36 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DailyEntry } from "@/types";
+import { DailyEntry, BookData, ReadingSession } from "@/types";
+
+// Migrate old book data format to new format
+function migrateBookData(bookData: any, initialBook: BookData): BookData {
+  // If already has sessions array, return merged data
+  if (bookData.sessions && Array.isArray(bookData.sessions)) {
+    return { ...initialBook, ...bookData };
+  }
+
+  // Migrate old format (session_journey_1, session_journey_2) to new format
+  const sessions: ReadingSession[] = [];
+
+  if (bookData.session_journey_1 !== undefined && bookData.session_journey_1 > 0) {
+    sessions.push({ id: "1", label: "Yolculuk 1", minutes: bookData.session_journey_1 });
+  }
+  if (bookData.session_journey_2 !== undefined && bookData.session_journey_2 > 0) {
+    sessions.push({ id: "2", label: "Yolculuk 2", minutes: bookData.session_journey_2 });
+  }
+
+  // If no sessions from old data, use default
+  if (sessions.length === 0) {
+    sessions.push({ id: "1", label: "Yolculuk", minutes: 0 });
+  }
+
+  return {
+    ...initialBook,
+    ...bookData,
+    sessions,
+  };
+}
 
 export function getInitialState(dateStr: string): DailyEntry {
   return {
@@ -19,10 +48,13 @@ export function getInitialState(dateStr: string): DailyEntry {
       wrist_temp: 36.6,
       avg_heart_rate: 58,
       morning_energy_score: 3,
+      sleep_improvement_note: "",
+      tomorrow_sleep_time: "",
+      tomorrow_plan: "",
+      tomorrow_activities: [],
     },
     book: {
-      session_journey_1: 0,
-      session_journey_2: 0,
+      sessions: [{ id: "1", label: "Yolculuk", minutes: 0 }],
       session_night: 0,
       interruptions_zk: 0,
       interruptions_fk: 0,
@@ -30,12 +62,23 @@ export function getInitialState(dateStr: string): DailyEntry {
       flow_recovery_count: 0,
       flow_state_achieved: false,
       post_reading_mood: 3,
+      streak_target: 75,
+      current_streak: 0,
+      understanding: "",
+      prediction: "",
+      questions: "",
+      unknown_words: "",
+      general_notes: "",
     },
     sport: {
       workout_type: "Rest",
       set_quality: 3,
       performance_trend: "Nötr",
       energy_focus: 3,
+      exercises: {},
+      daily_steps: 0,
+      step_target: 10000,
+      step_streak: 0,
     },
     swimming: {
       attended: false,
@@ -52,6 +95,14 @@ export function getInitialState(dateStr: string): DailyEntry {
     vitamin: {
       adherence_score: 0,
       supplements: [],
+    },
+    routine: {
+      sabah: { completed: false, note: "" },
+      gece: { completed: false, note: "" },
+      eveDonuş: { completed: false, note: "" },
+      makarna: { completed: false, note: "" },
+      canta: { okul: {}, spor: {} },
+      sc2: { completed: false, note: "" },
     },
   };
 }
@@ -79,11 +130,12 @@ export function useDailyData(date: string) {
               ...initialState,
               ...result.data,
               sleep: { ...initialState.sleep, ...(result.data.sleep || {}) },
-              book: { ...initialState.book, ...(result.data.book || {}) },
+              book: migrateBookData(result.data.book || {}, initialState.book),
               sport: { ...initialState.sport, ...(result.data.sport || {}) },
               swimming: { ...initialState.swimming, ...(result.data.swimming || {}) },
               diet: { ...initialState.diet, ...(result.data.diet || {}) },
               vitamin: { ...initialState.vitamin, ...(result.data.vitamin || {}) },
+              routine: { ...initialState.routine, ...(result.data.routine || {}) },
             };
             setData(merged);
             // Also update localStorage
@@ -105,11 +157,12 @@ export function useDailyData(date: string) {
             ...initialState,
             ...parsed,
             sleep: { ...initialState.sleep, ...(parsed.sleep || {}) },
-            book: { ...initialState.book, ...(parsed.book || {}) },
+            book: migrateBookData(parsed.book || {}, initialState.book),
             sport: { ...initialState.sport, ...(parsed.sport || {}) },
             swimming: { ...initialState.swimming, ...(parsed.swimming || {}) },
             diet: { ...initialState.diet, ...(parsed.diet || {}) },
             vitamin: { ...initialState.vitamin, ...(parsed.vitamin || {}) },
+            routine: { ...initialState.routine, ...(parsed.routine || {}) },
           };
           setData(merged);
         } catch (e) {
