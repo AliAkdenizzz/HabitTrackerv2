@@ -135,6 +135,25 @@ export interface RoutineData {
   sc2: RoutineItem;
 }
 
+export interface StudySession {
+  id: string;
+  subject: string;
+  minutes: number;
+  completed: boolean;
+}
+
+export interface StudyData {
+  planned_subject: string; // Bugün planlanmış ders
+  sessions: StudySession[]; // Çalışılan oturumlar
+  total_target_minutes: number; // Günlük hedef (dk)
+  focus_score: number; // 1-5 odaklanma puanı
+  understanding_level: number; // 1-5 anlama seviyesi
+  plan_order: string[]; // Ders planı sırası (döngüsel)
+  current_plan_index: number; // Şu anki ders planı indexi
+  notes: string; // Günlük notlar
+  study_streak: number; // Ardışık çalışma günü sayısı
+}
+
 export interface DailyEntry {
   date: string;
   sleep: SleepData;
@@ -144,4 +163,5 @@ export interface DailyEntry {
   diet: DietData;
   vitamin: VitaminData;
   routine: RoutineData;
+  study: StudyData;
 }

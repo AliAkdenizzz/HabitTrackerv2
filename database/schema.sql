@@ -39,3 +39,22 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 
 CREATE TRIGGER update_daily_entries_updated_at BEFORE UPDATE ON daily_entries
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Track when archiving last ran per user
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_archived_at TIMESTAMP;
+
+-- Data Archives Table (weekly / monthly / yearly rollups)
+CREATE TABLE IF NOT EXISTS data_archives (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  granularity VARCHAR(10) NOT NULL CHECK (granularity IN ('weekly', 'monthly', 'yearly')),
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  -- Keys are ISO date strings "YYYY-MM-DD", values are DailyEntry objects
+  data JSONB NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, granularity, start_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_data_archives_user_dates
+  ON data_archives(user_id, granularity, start_date, end_date);

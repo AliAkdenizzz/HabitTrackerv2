@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { History, ArrowLeft, ArrowRight, LogOut, Save } from "lucide-react";
 import { useDailyData } from "@/hooks/use-daily-data";
@@ -14,6 +14,7 @@ import {
   VitaminCard,
   DietCard,
   RoutineCard,
+  StudyCard,
 } from "@/components/trackers";
 
 export default function Home() {
@@ -27,13 +28,112 @@ export default function Home() {
 
   const { data, updateSection } = useDailyData(currentDate);
 
+  // Trigger archiving once per day (fire-and-forget)
+  useEffect(() => {
+    const today = new Date().toISOString().split("T")[0];
+    if (localStorage.getItem("last_archive_trigger") !== today) {
+      fetch("/api/entries/archive", { method: "POST" }).catch(() => {});
+      localStorage.setItem("last_archive_trigger", today);
+    }
+  }, []);
+
+  // Stable section-specific update callbacks
+  const updateSleep = useCallback(
+    (key: any, value: any) => updateSection("sleep", key, value),
+    [updateSection]
+  );
+  const updateBook = useCallback(
+    (key: any, value: any) => updateSection("book", key, value),
+    [updateSection]
+  );
+  const updateSport = useCallback(
+    (key: any, value: any) => updateSection("sport", key, value),
+    [updateSection]
+  );
+  const updateSwimming = useCallback(
+    (key: any, value: any) => updateSection("swimming", key, value),
+    [updateSection]
+  );
+  const updateVitamin = useCallback(
+    (key: any, value: any) => updateSection("vitamin", key, value),
+    [updateSection]
+  );
+  const updateRoutine = useCallback(
+    (key: any, value: any) => updateSection("routine", key, value),
+    [updateSection]
+  );
+  const updateDiet = useCallback(
+    (key: any, value: any) => updateSection("diet", key, value),
+    [updateSection]
+  );
+  const updateStudy = useCallback(
+    (key: any, value: any) => updateSection("study", key, value),
+    [updateSection]
+  );
+
+  // Stable navigation handler
+  const handleSaveAndNavigateMemo = useCallback(
+    async (route: string) => {
+      setIsSaving(true);
+      try {
+        const response = await fetch("/api/entries", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: currentDate, data }),
+        });
+        if (response.ok) {
+          router.push(route);
+        }
+      } catch (error) {
+        console.error("Save error:", error);
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [currentDate, data, router]
+  );
+
+  // Stable navigation callbacks for each card
+  const navigateToSleep = useCallback(
+    () => handleSaveAndNavigateMemo("/sleep"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToBook = useCallback(
+    () => handleSaveAndNavigateMemo("/book"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToSport = useCallback(
+    () => handleSaveAndNavigateMemo("/sport"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToSwimming = useCallback(
+    () => handleSaveAndNavigateMemo("/swimming"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToVitamin = useCallback(
+    () => handleSaveAndNavigateMemo("/vitamin"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToRoutine = useCallback(
+    () => handleSaveAndNavigateMemo("/routine"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToDiet = useCallback(
+    () => handleSaveAndNavigateMemo("/diet"),
+    [handleSaveAndNavigateMemo]
+  );
+  const navigateToStudy = useCallback(
+    () => handleSaveAndNavigateMemo("/study"),
+    [handleSaveAndNavigateMemo]
+  );
+
   const changeDate = (offset: number) => {
     const d = new Date(currentDate);
     d.setDate(d.getDate() + offset);
     setCurrentDate(d.toISOString().split("T")[0]);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (showNotification = true) => {
     setIsSaving(true);
     try {
       const response = await fetch("/api/entries", {
@@ -51,12 +151,23 @@ export default function Home() {
         throw new Error("Kaydetme başarısız");
       }
 
-      setShowToast(true);
+      if (showNotification) {
+        setShowToast(true);
+      }
+      return true;
     } catch (error) {
       console.error("Save error:", error);
       alert("Kaydetme sırasında bir hata oluştu!");
+      return false;
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSaveAndNavigate = async (route: string) => {
+    const success = await handleSave(false);
+    if (success) {
+      router.push(route);
     }
   };
 
@@ -84,7 +195,7 @@ export default function Home() {
           <div className="flex gap-2">
             {/* Save Button */}
             <button
-              onClick={handleSave}
+              onClick={() => handleSave()}
               disabled={isSaving}
               className="p-2.5 rounded-lg bg-violet-600 border border-violet-500 text-white hover:bg-violet-700 hover:border-violet-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               title="Veritabanına Kaydet"
@@ -144,47 +255,50 @@ export default function Home() {
         <div className="space-y-6 animate-fadeIn pb-32">
           <SleepCard
             data={data.sleep}
-            updateSection={(key, value) =>
-              updateSection("sleep", key, value)
-            }
+            updateSection={updateSleep}
+            onNavigate={navigateToSleep}
           />
 
           <BookCard
             data={data.book}
-            updateSection={(key, value) => updateSection("book", key, value)}
+            updateSection={updateBook}
+            onNavigate={navigateToBook}
           />
 
           <SportCard
             data={data.sport}
-            updateSection={(key, value) =>
-              updateSection("sport", key, value)
-            }
+            updateSection={updateSport}
+            onNavigate={navigateToSport}
           />
 
           <SwimmingCard
             data={data.swimming}
-            updateSection={(key, value) =>
-              updateSection("swimming", key, value)
-            }
+            updateSection={updateSwimming}
+            onNavigate={navigateToSwimming}
           />
 
           <VitaminCard
             data={data.vitamin}
-            updateSection={(key, value) =>
-              updateSection("vitamin", key, value)
-            }
+            updateSection={updateVitamin}
+            onNavigate={navigateToVitamin}
           />
 
           <RoutineCard
             data={data.routine}
-            updateSection={(key, value) =>
-              updateSection("routine", key, value)
-            }
+            updateSection={updateRoutine}
+            onNavigate={navigateToRoutine}
           />
 
           <DietCard
             data={data.diet}
-            updateSection={(key, value) => updateSection("diet", key, value)}
+            updateSection={updateDiet}
+            onNavigate={navigateToDiet}
+          />
+
+          <StudyCard
+            data={data.study}
+            updateSection={updateStudy}
+            onNavigate={navigateToStudy}
           />
         </div>
       </main>

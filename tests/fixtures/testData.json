@@ -1,0 +1,130 @@
+{
+  "validUsers": [
+    {
+      "name": "Test User",
+      "email": "test@example.com",
+      "password": "SecurePass123!"
+    },
+    {
+      "name": "Ali Demir",
+      "email": "ali@test.com",
+      "password": "TestPassword1!"
+    }
+  ],
+  "invalidInputs": {
+    "emails": [
+      "",
+      "invalid",
+      "test@",
+      "@test.com",
+      "test@.com",
+      "test@test.",
+      "test test@example.com"
+    ],
+    "passwords": [
+      "",
+      "short",
+      "12345",
+      "password"
+    ]
+  },
+  "validDailyEntry": {
+    "date": "2025-01-26",
+    "sleep": {
+      "time_in_bed": 480,
+      "total_sleep_time": 420,
+      "stage_awake": 30,
+      "stage_rem": 90,
+      "stage_core": 240,
+      "stage_deep": 60,
+      "sleep_score": 85,
+      "respiratory_rate": 14.5,
+      "spo2": 98,
+      "wrist_temp": 36.6,
+      "avg_heart_rate": 58,
+      "morning_energy_score": 4
+    },
+    "book": {
+      "sessions": [{ "id": "1", "label": "Yolculuk", "minutes": 45 }],
+      "session_night": 30,
+      "interruptions_zk": 1,
+      "interruptions_fk": 2,
+      "interruptions_kk": 0,
+      "flow_recovery_count": 3,
+      "flow_state_achieved": true,
+      "post_reading_mood": 4,
+      "streak_target": 75,
+      "current_streak": 5
+    },
+    "sport": {
+      "workout_type": "Push S",
+      "set_quality": 4,
+      "performance_trend": "Yüksek",
+      "energy_focus": 4,
+      "exercises": {},
+      "daily_steps": 8500,
+      "step_target": 10000,
+      "step_streak": 3
+    },
+    "swimming": {
+      "attended": true,
+      "duration": 60,
+      "pre_swim_mood": 3,
+      "post_swim_mood": 5
+    },
+    "diet": {
+      "weight_morning": 75.5,
+      "weight_evening": 76.2,
+      "daily_plan_adherence": 90,
+      "meals": [
+        {
+          "id": 1,
+          "content": "Yulaf",
+          "calories": 350,
+          "time": "08:00",
+          "fat": 8,
+          "carb": 50,
+          "protein": 15
+        }
+      ]
+    },
+    "vitamin": {
+      "adherence_score": 100,
+      "supplements": [
+        {
+          "id": 1,
+          "name": "Vitamin D",
+          "dosage": "1000 IU",
+          "time": "08:00",
+          "timeOfDay": "morning"
+        }
+      ]
+    },
+    "routine": {
+      "sabah": { "completed": true, "note": "Erken kalktım" },
+      "gece": { "completed": true, "note": "" },
+      "eveDonuş": { "completed": true, "note": "" },
+      "makarna": { "completed": false, "note": "" },
+      "canta": { "okul": {}, "spor": {} },
+      "sc2": { "completed": false, "note": "" }
+    }
+  },
+  "invalidDates": [
+    "",
+    "invalid-date",
+    "2025/01/26",
+    "26-01-2025",
+    "2025-13-01",
+    "2025-01-32"
+  ],
+  "validMealFormats": [
+    "1-porsiyon-whey protein-0,3-1,6-19-86",
+    "100-g-tavuk göğsü-3-0-31-165",
+    "2-adet-yumurta-10-1-12-140"
+  ],
+  "invalidMealFormats": [
+    "",
+    "sadece-text",
+    "1-2-3"
+  ]
+}

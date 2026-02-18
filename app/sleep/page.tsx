@@ -12,8 +12,8 @@ export default function SleepPage() {
   const { data, updateSection } = useDailyData(today);
   const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
 
-  const handleSave = () => {
-    saveEntry(today, data);
+  const handleSave = async () => {
+    await saveEntry(today, data);
   };
 
   return (

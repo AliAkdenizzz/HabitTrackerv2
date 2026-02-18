@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, ChevronRight, Footprints, Flame, Check, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { SportData } from "@/types";
 interface SportCardProps {
   data: SportData;
   updateSection: (key: keyof SportData, value: any) => void;
+  onNavigate?: () => void;
 }
 
 type WorkoutType = SportData["workout_type"];
@@ -114,7 +115,7 @@ function StepRing({ steps, target, streak }: { steps: number; target: number; st
   );
 }
 
-export function SportCard({ data, updateSection }: SportCardProps) {
+function SportCardComponent({ data, updateSection, onNavigate }: SportCardProps) {
   const router = useRouter();
   const [editingTarget, setEditingTarget] = useState(false);
   const [tempTarget, setTempTarget] = useState("");
@@ -144,7 +145,7 @@ export function SportCard({ data, updateSection }: SportCardProps) {
     <Card title="PPL Antrenman" icon={Activity}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/sport")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/sport")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -279,3 +280,5 @@ export function SportCard({ data, updateSection }: SportCardProps) {
     </Card>
   );
 }
+
+export const SportCard = memo(SportCardComponent);

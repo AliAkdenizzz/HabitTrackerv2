@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpen, Clock, ChevronRight, Flame, Plus, Trash2, Check, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -15,50 +15,47 @@ import { formatMinutes } from "@/lib/formatters";
 interface BookCardProps {
   data: BookData;
   updateSection: (key: keyof BookData, value: any) => void;
+  onNavigate?: () => void;
 }
 
-export function BookCard({ data, updateSection }: BookCardProps) {
+function BookCardComponent({ data, updateSection, onNavigate }: BookCardProps) {
   const router = useRouter();
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
-  const clickBlockTimer = useRef<NodeJS.Timeout | null>(null);
   const [pressProgress, setPressProgress] = useState<string | null>(null);
-  const [clickBlocked, setClickBlocked] = useState(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState("");
   const [editingStreakTarget, setEditingStreakTarget] = useState(false);
   const [tempStreakTarget, setTempStreakTarget] = useState("");
 
-  const handleLongPressStart = (field: "interruptions_fk" | "interruptions_kk") => {
-    setClickBlocked(true);
-    // 0.5 saniye sonra progress başlasın
-    clickBlockTimer.current = setTimeout(() => {
-      setPressProgress(field);
-      longPressTimer.current = setTimeout(() => {
-        updateSection(field, 0);
-        setPressProgress(null);
-      }, 3000); // 3 saniye
-    }, 500);
+  const handleLongPressStart = (field: "interruptions_zk" | "interruptions_fk" | "interruptions_kk", e: React.TouchEvent | React.MouseEvent) => {
+    // Touch cihazlarda mouse eventlerini engelle
+    if (e.type === "mousedown" && "ontouchstart" in window) return;
+
+    // Hemen artır
+    updateSection(field, (data[field] || 0) + 1);
+
+    // 3 saniye basılı tutarsa sıfırla
+    setPressProgress(field);
+    longPressTimer.current = setTimeout(() => {
+      updateSection(field, 0);
+      setPressProgress(null);
+    }, 3000);
   };
 
-  const handleLongPressEnd = (field: "interruptions_fk" | "interruptions_kk") => {
-    if (clickBlockTimer.current) {
-      clearTimeout(clickBlockTimer.current);
-      clickBlockTimer.current = null;
-    }
+  const handleLongPressEnd = (field: "interruptions_zk" | "interruptions_fk" | "interruptions_kk", e: React.TouchEvent | React.MouseEvent) => {
+    // Touch cihazlarda mouse eventlerini engelle
+    if (e.type.startsWith("mouse") && "ontouchstart" in window) return;
+
     if (longPressTimer.current) {
       clearTimeout(longPressTimer.current);
       longPressTimer.current = null;
     }
-    // Eğer progress başlamamışsa (0.5sn içinde bıraktıysa) sayıyı artır
-    if (!pressProgress && clickBlocked) {
-      updateSection(field, (data[field] || 0) + 1);
-    }
     setPressProgress(null);
-    setClickBlocked(false);
   };
 
   // Session management
-  const sessions = data.sessions || [{ id: "1", label: "Yolculuk", minutes: 0 }];
+  const defaultSessions = useMemo(() => [{ id: "1", label: "Yolculuk", minutes: 0 }], []);
+  const sessions = data.sessions || defaultSessions;
 
   const updateSessionMinutes = (id: string, minutes: number) => {
     const newSessions = sessions.map((s) =>
@@ -92,12 +89,63 @@ export function BookCard({ data, updateSection }: BookCardProps) {
     setEditingLabel(session.label);
   };
 
-  const totalReadingMinutes =
-    sessions.reduce((acc, s) => acc + (parseInt(String(s.minutes)) || 0), 0) +
-    (parseInt(String(data.session_night)) || 0);
+  const totalReadingMinutes = useMemo(
+    () =>
+      sessions.reduce((acc, s) => acc + (parseInt(String(s.minutes)) || 0), 0) +
+      (parseInt(String(data.session_night)) || 0),
+    [sessions, data.session_night]
+  );
 
   const streakTarget = data.streak_target || 75;
   const isStreakDay = totalReadingMinutes >= streakTarget;
+
+  // Streak calculation — fetch yesterday once (localStorage first → API fallback)
+  const [streak, setStreak] = useState(data.current_streak || 0);
+  const yesterdayBookRef = useRef<BookData | null>(null);
+  const [yesterdayLoaded, setYesterdayLoaded] = useState(false);
+
+  useEffect(() => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split("T")[0];
+
+    // localStorage first — catches unsaved sessions
+    try {
+      const saved = localStorage.getItem(`lifeos_${yesterdayStr}`);
+      if (saved) {
+        yesterdayBookRef.current = JSON.parse(saved)?.book ?? null;
+        setYesterdayLoaded(true);
+        return;
+      }
+    } catch {}
+
+    // API fallback
+    fetch(`/api/entries?date=${yesterdayStr}`)
+      .then((r) => r.json())
+      .then((result) => { yesterdayBookRef.current = result.data?.book ?? null; })
+      .catch(() => {})
+      .finally(() => setYesterdayLoaded(true));
+  }, []); // fetch once on mount
+
+  useEffect(() => {
+    if (!yesterdayLoaded) return;
+
+    const yb = yesterdayBookRef.current;
+    const yMinutes = yb
+      ? (yb.sessions || []).reduce((a: number, s: ReadingSession) => a + (parseInt(String(s.minutes)) || 0), 0) +
+        (parseInt(String(yb.session_night)) || 0)
+      : 0;
+    const yTarget = yb?.streak_target ?? 75;
+    const yStreak = yb?.current_streak ?? 0;
+
+    const newStreak = yMinutes >= yTarget
+      ? (isStreakDay ? Math.max(yStreak, 1) + 1 : Math.max(yStreak, 1))
+      : (isStreakDay ? 1 : 0);
+
+    setStreak(newStreak);
+    updateSection("current_streak", newStreak);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStreakDay, yesterdayLoaded]);
 
   const handleStreakTargetDoubleClick = () => {
     setTempStreakTarget(String(streakTarget));
@@ -114,7 +162,7 @@ export function BookCard({ data, updateSection }: BookCardProps) {
     <Card title="Derin Okuma & Flow" icon={BookOpen}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/book")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/book")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -208,14 +256,18 @@ export function BookCard({ data, updateSection }: BookCardProps) {
         <Label>Kesinti Yönetimi</Label>
         <div className="grid grid-cols-3 gap-3 mt-3">
           <button
-            onClick={() =>
-              updateSection(
-                "interruptions_zk",
-                (data.interruptions_zk || 0) + 1
-              )
-            }
-            className="p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col items-center gap-2 transition-all group"
+            onMouseDown={(e) => handleLongPressStart("interruptions_zk", e)}
+            onMouseUp={(e) => handleLongPressEnd("interruptions_zk", e)}
+            onMouseLeave={(e) => handleLongPressEnd("interruptions_zk", e)}
+            onTouchStart={(e) => handleLongPressStart("interruptions_zk", e)}
+            onTouchEnd={(e) => handleLongPressEnd("interruptions_zk", e)}
+            className={`p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col items-center gap-2 transition-all group relative overflow-hidden ${
+              pressProgress === "interruptions_zk" ? "border-red-500" : ""
+            }`}
           >
+            {pressProgress === "interruptions_zk" && (
+              <div className="absolute bottom-0 left-0 h-1 bg-red-500 animate-[progress_3s_linear]" style={{ width: "100%" }} />
+            )}
             <span className="text-xs font-bold text-zinc-500 group-hover:text-red-400">
               Zorunlu
             </span>
@@ -224,11 +276,11 @@ export function BookCard({ data, updateSection }: BookCardProps) {
             </span>
           </button>
           <button
-            onMouseDown={() => handleLongPressStart("interruptions_fk")}
-            onMouseUp={() => handleLongPressEnd("interruptions_fk")}
-            onMouseLeave={() => handleLongPressEnd("interruptions_fk")}
-            onTouchStart={() => handleLongPressStart("interruptions_fk")}
-            onTouchEnd={() => handleLongPressEnd("interruptions_fk")}
+            onMouseDown={(e) => handleLongPressStart("interruptions_fk", e)}
+            onMouseUp={(e) => handleLongPressEnd("interruptions_fk", e)}
+            onMouseLeave={(e) => handleLongPressEnd("interruptions_fk", e)}
+            onTouchStart={(e) => handleLongPressStart("interruptions_fk", e)}
+            onTouchEnd={(e) => handleLongPressEnd("interruptions_fk", e)}
             className={`p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col items-center gap-2 transition-all group relative overflow-hidden ${
               pressProgress === "interruptions_fk" ? "border-orange-500" : ""
             }`}
@@ -244,11 +296,11 @@ export function BookCard({ data, updateSection }: BookCardProps) {
             </span>
           </button>
           <button
-            onMouseDown={() => handleLongPressStart("interruptions_kk")}
-            onMouseUp={() => handleLongPressEnd("interruptions_kk")}
-            onMouseLeave={() => handleLongPressEnd("interruptions_kk")}
-            onTouchStart={() => handleLongPressStart("interruptions_kk")}
-            onTouchEnd={() => handleLongPressEnd("interruptions_kk")}
+            onMouseDown={(e) => handleLongPressStart("interruptions_kk", e)}
+            onMouseUp={(e) => handleLongPressEnd("interruptions_kk", e)}
+            onMouseLeave={(e) => handleLongPressEnd("interruptions_kk", e)}
+            onTouchStart={(e) => handleLongPressStart("interruptions_kk", e)}
+            onTouchEnd={(e) => handleLongPressEnd("interruptions_kk", e)}
             className={`p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col items-center gap-2 transition-all group relative overflow-hidden ${
               pressProgress === "interruptions_kk" ? "border-blue-500" : ""
             }`}
@@ -350,7 +402,7 @@ export function BookCard({ data, updateSection }: BookCardProps) {
           </div>
           <div className="flex items-center gap-2">
             <span className={`text-2xl font-black ${isStreakDay ? "text-orange-400" : "text-zinc-600"}`}>
-              {data.current_streak || 0}
+              {streak}
             </span>
             <Flame className={`w-5 h-5 ${isStreakDay ? "text-orange-400 animate-pulse" : "text-zinc-700"}`} />
           </div>
@@ -359,3 +411,5 @@ export function BookCard({ data, updateSection }: BookCardProps) {
     </Card>
   );
 }
+
+export const BookCard = memo(BookCardComponent);

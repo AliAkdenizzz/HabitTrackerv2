@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import { useRouter } from "next/navigation";
 import { ListChecks, Check, ChevronDown, ChevronRight, Backpack, Dumbbell } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -51,9 +51,10 @@ const ROUTINES = [
 interface RoutineCardProps {
   data: RoutineData;
   updateSection: (key: keyof RoutineData, value: RoutineItem | BagChecklist) => void;
+  onNavigate?: () => void;
 }
 
-export function RoutineCard({ data, updateSection }: RoutineCardProps) {
+function RoutineCardComponent({ data, updateSection, onNavigate }: RoutineCardProps) {
   const router = useRouter();
   const [expandedRoutine, setExpandedRoutine] = useState<string | null>(null);
 
@@ -119,7 +120,7 @@ export function RoutineCard({ data, updateSection }: RoutineCardProps) {
     <Card title="Genel Rutinler" icon={ListChecks}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/routine")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/routine")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -265,9 +266,17 @@ export function RoutineCard({ data, updateSection }: RoutineCardProps) {
 
           return (
             <div key={routine.key} className="overflow-hidden">
-              <button
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => toggleRoutine(routine.key)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleRoutine(routine.key);
+                  }
+                }}
+                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer ${
                   item.completed
                     ? "bg-violet-600/20 border border-violet-500/50"
                     : "bg-zinc-900 border border-zinc-800 hover:border-zinc-700"
@@ -275,6 +284,7 @@ export function RoutineCard({ data, updateSection }: RoutineCardProps) {
               >
                 <div className="flex items-center gap-3">
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleCompleted(routine.key as keyof RoutineData);
@@ -294,7 +304,7 @@ export function RoutineCard({ data, updateSection }: RoutineCardProps) {
                 <ChevronDown
                   className={`w-4 h-4 text-zinc-500 transition-transform ${isExpanded ? "rotate-180" : ""}`}
                 />
-              </button>
+              </div>
 
               {isExpanded && (
                 <div className={`p-3 border border-t-0 rounded-b-xl transition-all ${
@@ -317,3 +327,5 @@ export function RoutineCard({ data, updateSection }: RoutineCardProps) {
     </Card>
   );
 }
+
+export const RoutineCard = memo(RoutineCardComponent);

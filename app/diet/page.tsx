@@ -42,8 +42,8 @@ export default function DietPage() {
   const [editingField, setEditingField] = useState<EditingField>(null);
   const [editingValue, setEditingValue] = useState("");
 
-  const handleSave = () => {
-    saveEntry(today, data);
+  const handleSave = async () => {
+    await saveEntry(today, data);
   };
 
   const meals = data.diet.meals;

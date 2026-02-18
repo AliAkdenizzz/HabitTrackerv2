@@ -12,8 +12,8 @@ export default function BookPage() {
   const { data, updateSection } = useDailyData(today);
   const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
 
-  const handleSave = () => {
-    saveEntry(today, data);
+  const handleSave = async () => {
+    await saveEntry(today, data);
   };
 
   const sections = [

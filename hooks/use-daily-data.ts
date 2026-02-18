@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { DailyEntry, BookData, ReadingSession } from "@/types";
+import { useDebouncedCallback } from "./use-debounce";
+
+// Module-level session cache — survives component re-mounts within the same browser tab
+const sessionCache = new Map<string, DailyEntry>();
 
 // Migrate old book data format to new format
 function migrateBookData(bookData: any, initialBook: BookData): BookData {
@@ -29,6 +33,21 @@ function migrateBookData(bookData: any, initialBook: BookData): BookData {
     ...initialBook,
     ...bookData,
     sessions,
+  };
+}
+
+function mergeWithInitial(initialState: DailyEntry, raw: any): DailyEntry {
+  return {
+    ...initialState,
+    ...raw,
+    sleep: { ...initialState.sleep, ...(raw.sleep || {}) },
+    book: migrateBookData(raw.book || {}, initialState.book),
+    sport: { ...initialState.sport, ...(raw.sport || {}) },
+    swimming: { ...initialState.swimming, ...(raw.swimming || {}) },
+    diet: { ...initialState.diet, ...(raw.diet || {}) },
+    vitamin: { ...initialState.vitamin, ...(raw.vitamin || {}) },
+    routine: { ...initialState.routine, ...(raw.routine || {}) },
+    study: { ...initialState.study, ...(raw.study || {}) },
   };
 }
 
@@ -104,6 +123,28 @@ export function getInitialState(dateStr: string): DailyEntry {
       canta: { okul: {}, spor: {} },
       sc2: { completed: false, note: "" },
     },
+    study: {
+      planned_subject: "",
+      sessions: [],
+      total_target_minutes: 120,
+      focus_score: 3,
+      understanding_level: 3,
+      plan_order: [
+        "Signal & Systems",
+        "Analysis of Algorithms II",
+        "Computer Architecture",
+        "Formal Languages & Automata",
+        "Operating Systems",
+        "System Simulation",
+        "Human Resource Management",
+        "Atatürk İlk. & İnkılap Trh II",
+        "Türk Dili II",
+        "Ekstra",
+      ],
+      current_plan_index: 0,
+      notes: "",
+      study_streak: 0,
+    },
   };
 }
 
@@ -111,35 +152,48 @@ export function useDailyData(date: string) {
   const [data, setData] = useState<DailyEntry>(getInitialState(date));
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load from database first, then localStorage as fallback
+  // Load priority: memory cache → localStorage → DB
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const loadData = async () => {
-      setIsLoading(true);
       const initialState = getInitialState(date);
 
+      // 1. Memory cache — instant, no loading state
+      const cached = sessionCache.get(date);
+      if (cached) {
+        setData(cached);
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+
+      // 2. localStorage — instant render, avoids DB round-trip
+      const saved = localStorage.getItem(`lifeos_${date}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const merged = mergeWithInitial(initialState, parsed);
+          sessionCache.set(date, merged);
+          setData(merged);
+          setIsLoading(false);
+          return;
+        } catch {
+          // corrupted localStorage entry — fall through to DB
+        }
+      }
+
+      // 3. DB fetch — only when neither cache has data
       try {
-        // First try to load from database
         const response = await fetch(`/api/entries?date=${date}`);
         if (response.ok) {
           const result = await response.json();
           if (result.data) {
-            // Database has data - use it
-            const merged = {
-              ...initialState,
-              ...result.data,
-              sleep: { ...initialState.sleep, ...(result.data.sleep || {}) },
-              book: migrateBookData(result.data.book || {}, initialState.book),
-              sport: { ...initialState.sport, ...(result.data.sport || {}) },
-              swimming: { ...initialState.swimming, ...(result.data.swimming || {}) },
-              diet: { ...initialState.diet, ...(result.data.diet || {}) },
-              vitamin: { ...initialState.vitamin, ...(result.data.vitamin || {}) },
-              routine: { ...initialState.routine, ...(result.data.routine || {}) },
-            };
-            setData(merged);
-            // Also update localStorage
+            const merged = mergeWithInitial(initialState, result.data);
+            sessionCache.set(date, merged);
             localStorage.setItem(`lifeos_${date}`, JSON.stringify(merged));
+            setData(merged);
             setIsLoading(false);
             return;
           }
@@ -148,56 +202,48 @@ export function useDailyData(date: string) {
         console.error("Failed to load from database:", error);
       }
 
-      // Fallback to localStorage
-      const saved = localStorage.getItem(`lifeos_${date}`);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const merged = {
-            ...initialState,
-            ...parsed,
-            sleep: { ...initialState.sleep, ...(parsed.sleep || {}) },
-            book: migrateBookData(parsed.book || {}, initialState.book),
-            sport: { ...initialState.sport, ...(parsed.sport || {}) },
-            swimming: { ...initialState.swimming, ...(parsed.swimming || {}) },
-            diet: { ...initialState.diet, ...(parsed.diet || {}) },
-            vitamin: { ...initialState.vitamin, ...(parsed.vitamin || {}) },
-            routine: { ...initialState.routine, ...(parsed.routine || {}) },
-          };
-          setData(merged);
-        } catch (e) {
-          setData(initialState);
-        }
-      } else {
-        setData(initialState);
-      }
+      // Nothing found anywhere — use initial state
+      setData(initialState);
       setIsLoading(false);
     };
 
     loadData();
   }, [date]);
 
-  // Auto-save to localStorage whenever data changes
+  // Debounced auto-save to localStorage (500ms delay)
+  const saveToLocalStorage = useDebouncedCallback(
+    (dataToSave: DailyEntry, dateStr: string) => {
+      if (typeof window === "undefined") return;
+      localStorage.setItem(`lifeos_${dateStr}`, JSON.stringify(dataToSave));
+    },
+    500
+  );
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    saveToLocalStorage({ ...data, date }, date);
+  }, [data, date, saveToLocalStorage]);
 
-    const dataToSave = { ...data, date };
-    localStorage.setItem(`lifeos_${date}`, JSON.stringify(dataToSave));
-  }, [data, date]);
-
-  const updateSection = <T extends Exclude<keyof DailyEntry, "date">>(
-    section: T,
-    key: keyof DailyEntry[T],
-    value: any
-  ) => {
-    setData((prev) => ({
-      ...prev,
-      [section]: {
-        ...(prev[section] as object),
-        [key]: value,
-      },
-    }));
-  };
+  const updateSection = useCallback(
+    <T extends Exclude<keyof DailyEntry, "date">>(
+      section: T,
+      key: keyof DailyEntry[T],
+      value: any
+    ) => {
+      setData((prev) => {
+        const next = {
+          ...prev,
+          [section]: {
+            ...(prev[section] as object),
+            [key]: value,
+          },
+        };
+        // Keep session cache in sync so detail pages see updates immediately
+        sessionCache.set(prev.date, next);
+        return next;
+      });
+    },
+    []
+  );
 
   return { data, setData, updateSection, isLoading };
 }

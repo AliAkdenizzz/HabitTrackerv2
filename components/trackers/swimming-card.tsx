@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useRouter } from "next/navigation";
 import { Droplet, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -12,16 +13,17 @@ import { SwimmingData } from "@/types";
 interface SwimmingCardProps {
   data: SwimmingData;
   updateSection: (key: keyof SwimmingData, value: any) => void;
+  onNavigate?: () => void;
 }
 
-export function SwimmingCard({ data, updateSection }: SwimmingCardProps) {
+function SwimmingCardComponent({ data, updateSection, onNavigate }: SwimmingCardProps) {
   const router = useRouter();
 
   return (
     <Card title="Yüzme" icon={Droplet}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/swimming")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/swimming")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -70,3 +72,5 @@ export function SwimmingCard({ data, updateSection }: SwimmingCardProps) {
     </Card>
   );
 }
+
+export const SwimmingCard = memo(SwimmingCardComponent);

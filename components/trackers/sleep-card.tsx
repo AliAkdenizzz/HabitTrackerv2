@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
   Moon,
@@ -19,20 +20,21 @@ import { formatMinutes, calculateSleepEfficiency } from "@/lib/formatters";
 interface SleepCardProps {
   data: SleepData;
   updateSection: (key: keyof SleepData, value: any) => void;
+  onNavigate?: () => void;
 }
 
-export function SleepCard({ data, updateSection }: SleepCardProps) {
+function SleepCardComponent({ data, updateSection, onNavigate }: SleepCardProps) {
   const router = useRouter();
-  const efficiency = calculateSleepEfficiency(
-    data.total_sleep_time,
-    data.time_in_bed
+  const efficiency = useMemo(
+    () => calculateSleepEfficiency(data.total_sleep_time, data.time_in_bed),
+    [data.total_sleep_time, data.time_in_bed]
   );
 
   return (
     <Card title="Uyku & Rejenerasyon" icon={Moon}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/sleep")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/sleep")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -222,3 +224,5 @@ export function SleepCard({ data, updateSection }: SleepCardProps) {
     </Card>
   );
 }
+
+export const SleepCard = memo(SleepCardComponent);

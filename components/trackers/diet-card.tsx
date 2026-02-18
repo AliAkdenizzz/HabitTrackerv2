@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Utensils, Plus, Trash2, ChevronRight, Zap } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -30,11 +30,12 @@ const QUICK_FOODS = [
 interface DietCardProps {
   data: DietData;
   updateSection: (key: keyof DietData, value: any) => void;
+  onNavigate?: () => void;
 }
 
 type EditingField = "content" | "amount" | null;
 
-export function DietCard({ data, updateSection }: DietCardProps) {
+function DietCardComponent({ data, updateSection, onNavigate }: DietCardProps) {
   const router = useRouter();
   const [mealInput, setMealInput] = useState("");
   const [showQuickFoods, setShowQuickFoods] = useState(false);
@@ -142,13 +143,16 @@ export function DietCard({ data, updateSection }: DietCardProps) {
     setEditingValue("");
   };
 
-  const totalCalories = data.meals.reduce((acc, meal) => acc + (meal.calories || 0), 0);
+  const totalCalories = useMemo(
+    () => data.meals.reduce((acc, meal) => acc + (meal.calories || 0), 0),
+    [data.meals]
+  );
 
   return (
     <Card title="Beslenme & Kilo" icon={Utensils}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/diet")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/diet")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -349,3 +353,5 @@ export function DietCard({ data, updateSection }: DietCardProps) {
     </Card>
   );
 }
+
+export const DietCard = memo(DietCardComponent);

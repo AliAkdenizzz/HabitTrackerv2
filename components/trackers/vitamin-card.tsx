@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Pill, ChevronRight, Sun, Moon } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -18,9 +19,10 @@ const VITAMIN_LIST = [
 interface VitaminCardProps {
   data: VitaminData;
   updateSection: (key: keyof VitaminData, value: any) => void;
+  onNavigate?: () => void;
 }
 
-export function VitaminCard({ data, updateSection }: VitaminCardProps) {
+function VitaminCardComponent({ data, updateSection, onNavigate }: VitaminCardProps) {
   const router = useRouter();
 
   const getVitaminState = (name: string): "none" | "morning" | "evening" => {
@@ -62,15 +64,20 @@ export function VitaminCard({ data, updateSection }: VitaminCardProps) {
     }
   };
 
-  const morningCount = data.supplements.filter((s) => s.timeOfDay === "morning").length;
-  const eveningCount = data.supplements.filter((s) => s.timeOfDay === "evening").length;
-  const takenCount = data.supplements.length;
+  const { morningCount, eveningCount, takenCount } = useMemo(
+    () => ({
+      morningCount: data.supplements.filter((s) => s.timeOfDay === "morning").length,
+      eveningCount: data.supplements.filter((s) => s.timeOfDay === "evening").length,
+      takenCount: data.supplements.length,
+    }),
+    [data.supplements]
+  );
 
   return (
     <Card title="Vitaminler & Supplementler" icon={Pill}>
       {/* Navigation Button */}
       <button
-        onClick={() => router.push("/vitamin")}
+        onClick={() => onNavigate ? onNavigate() : router.push("/vitamin")}
         className="absolute top-5 right-5 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all"
       >
         <ChevronRight className="w-4 h-4" />
@@ -166,3 +173,5 @@ export function VitaminCard({ data, updateSection }: VitaminCardProps) {
     </Card>
   );
 }
+
+export const VitaminCard = memo(VitaminCardComponent);

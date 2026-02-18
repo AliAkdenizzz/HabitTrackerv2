@@ -27,11 +27,31 @@ export async function GET(request: NextRequest) {
       [user.id, date]
     );
 
-    if (result.rows.length === 0) {
-      return NextResponse.json({ data: null });
+    if (result.rows.length > 0) {
+      return NextResponse.json({ data: result.rows[0].data });
     }
 
-    return NextResponse.json({ data: result.rows[0].data });
+    // For dates older than 7 days, also check data_archives
+    const requestedDate = new Date(date);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 7);
+    if (requestedDate < cutoff) {
+      const archiveResult = await pool.query(
+        `SELECT data->$2 AS day_data
+         FROM data_archives
+         WHERE user_id = $1
+           AND start_date <= $2::date
+           AND end_date >= $2::date
+         ORDER BY granularity ASC
+         LIMIT 1`,
+        [user.id, date]
+      );
+      if (archiveResult.rows[0]?.day_data) {
+        return NextResponse.json({ data: archiveResult.rows[0].day_data });
+      }
+    }
+
+    return NextResponse.json({ data: null });
   } catch (error) {
     console.error("GET entry error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
