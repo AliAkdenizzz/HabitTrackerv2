@@ -1,27 +1,32 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { VitaminCard } from "@/components/trackers/vitamin-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry } from "@/types";
 
 export default function VitaminPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["vitamin"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        vitamin: { ...prev.vitamin, [key]: value },
+      }));
+    },
+    []
+  );
 
   return (
-    <DetailPageLayout title="Vitaminler & Supplementler" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="Vitaminler & Supplementler">
       <div className="space-y-6">
         {/* Tracker Card */}
         <VitaminCard
           data={data.vitamin}
-          updateSection={(key, value) => updateSection("vitamin", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Notes Section */}
@@ -35,12 +40,6 @@ export default function VitaminPage() {
           />
         </div>
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

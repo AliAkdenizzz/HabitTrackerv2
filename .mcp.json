@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "lifeos": {
+      "command": "node",
+      "args": ["mcp/build/index.js"],
+      "env": {
+        "MCP_USER_EMAIL": "your-email@example.com"
+      }
+    }
+  }
+}

@@ -3,9 +3,10 @@
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { History, ArrowLeft, ArrowRight, LogOut, Save } from "lucide-react";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useAuth } from "@/lib/hooks/use-auth";
+import { getCurrentUser, logout } from "@/lib/actions/auth";
+import { getInitialState } from "@/lib/initial-state";
 import { Toast } from "@/components/ui/toast";
+import { DailyEntry } from "@/types";
 import {
   SleepCard,
   BookCard,
@@ -19,23 +20,39 @@ import {
 
 export default function Home() {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const [user, setUser] = useState<{ id: number; email: string; name: string } | null>(null);
   const [currentDate, setCurrentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
   const [showToast, setShowToast] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(new Date().toISOString().split("T")[0]));
 
-  const { data, updateSection } = useDailyData(currentDate);
-
-  // Trigger archiving once per day (fire-and-forget)
+  // Load user info
   useEffect(() => {
-    const today = new Date().toISOString().split("T")[0];
-    if (localStorage.getItem("last_archive_trigger") !== today) {
-      fetch("/api/entries/archive", { method: "POST" }).catch(() => {});
-      localStorage.setItem("last_archive_trigger", today);
-    }
+    getCurrentUser().then(setUser);
   }, []);
+
+  // Reset data when date changes
+  useEffect(() => {
+    setData(getInitialState(currentDate));
+  }, [currentDate]);
+
+  const updateSection = useCallback(
+    <T extends Exclude<keyof DailyEntry, "date">>(
+      section: T,
+      key: keyof DailyEntry[T],
+      value: any
+    ) => {
+      setData((prev) => ({
+        ...prev,
+        [section]: {
+          ...(prev[section] as object),
+          [key]: value,
+        },
+      }));
+    },
+    []
+  );
 
   // Stable section-specific update callbacks
   const updateSleep = useCallback(
@@ -71,61 +88,15 @@ export default function Home() {
     [updateSection]
   );
 
-  // Stable navigation handler
-  const handleSaveAndNavigateMemo = useCallback(
-    async (route: string) => {
-      setIsSaving(true);
-      try {
-        const response = await fetch("/api/entries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ date: currentDate, data }),
-        });
-        if (response.ok) {
-          router.push(route);
-        }
-      } catch (error) {
-        console.error("Save error:", error);
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    [currentDate, data, router]
-  );
-
-  // Stable navigation callbacks for each card
-  const navigateToSleep = useCallback(
-    () => handleSaveAndNavigateMemo("/sleep"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToBook = useCallback(
-    () => handleSaveAndNavigateMemo("/book"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToSport = useCallback(
-    () => handleSaveAndNavigateMemo("/sport"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToSwimming = useCallback(
-    () => handleSaveAndNavigateMemo("/swimming"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToVitamin = useCallback(
-    () => handleSaveAndNavigateMemo("/vitamin"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToRoutine = useCallback(
-    () => handleSaveAndNavigateMemo("/routine"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToDiet = useCallback(
-    () => handleSaveAndNavigateMemo("/diet"),
-    [handleSaveAndNavigateMemo]
-  );
-  const navigateToStudy = useCallback(
-    () => handleSaveAndNavigateMemo("/study"),
-    [handleSaveAndNavigateMemo]
-  );
+  // Navigation callbacks
+  const navigateToSleep = useCallback(() => router.push("/sleep"), [router]);
+  const navigateToBook = useCallback(() => router.push("/book"), [router]);
+  const navigateToSport = useCallback(() => router.push("/sport"), [router]);
+  const navigateToSwimming = useCallback(() => router.push("/swimming"), [router]);
+  const navigateToVitamin = useCallback(() => router.push("/vitamin"), [router]);
+  const navigateToRoutine = useCallback(() => router.push("/routine"), [router]);
+  const navigateToDiet = useCallback(() => router.push("/diet"), [router]);
+  const navigateToStudy = useCallback(() => router.push("/study"), [router]);
 
   const changeDate = (offset: number) => {
     const d = new Date(currentDate);
@@ -133,42 +104,9 @@ export default function Home() {
     setCurrentDate(d.toISOString().split("T")[0]);
   };
 
-  const handleSave = async (showNotification = true) => {
-    setIsSaving(true);
-    try {
-      const response = await fetch("/api/entries", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          date: currentDate,
-          data,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Kaydetme başarısız");
-      }
-
-      if (showNotification) {
-        setShowToast(true);
-      }
-      return true;
-    } catch (error) {
-      console.error("Save error:", error);
-      alert("Kaydetme sırasında bir hata oluştu!");
-      return false;
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleSaveAndNavigate = async (route: string) => {
-    const success = await handleSave(false);
-    if (success) {
-      router.push(route);
-    }
+  const handleSave = () => {
+    console.log("Save triggered — persistence not yet implemented", { date: currentDate, data });
+    setShowToast(true);
   };
 
   const handleLogout = async () => {
@@ -195,12 +133,11 @@ export default function Home() {
           <div className="flex gap-2">
             {/* Save Button */}
             <button
-              onClick={() => handleSave()}
-              disabled={isSaving}
-              className="p-2.5 rounded-lg bg-violet-600 border border-violet-500 text-white hover:bg-violet-700 hover:border-violet-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Veritabanına Kaydet"
+              onClick={handleSave}
+              className="p-2.5 rounded-lg bg-violet-600 border border-violet-500 text-white hover:bg-violet-700 hover:border-violet-600 transition-all"
+              title="Kaydet"
             >
-              <Save className={`w-5 h-5 ${isSaving ? "animate-pulse" : ""}`} />
+              <Save className="w-5 h-5" />
             </button>
 
             {/* History Button */}
@@ -305,7 +242,7 @@ export default function Home() {
 
       {/* Toast Notification */}
       <Toast
-        message="Veriler başarıyla kaydedildi!"
+        message="Veriler kaydedildi (local state)"
         show={showToast}
         onClose={() => setShowToast(false)}
       />

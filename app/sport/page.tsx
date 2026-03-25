@@ -1,30 +1,34 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { SportCard } from "@/components/trackers/sport-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry, Exercise } from "@/types";
 import { ExerciseTable } from "@/components/ui/exercise-table";
 import { WORKOUT_PROGRAMS } from "@/lib/workout-programs";
-import { Exercise } from "@/types";
 
 export default function SportPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["sport"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        sport: { ...prev.sport, [key]: value },
+      }));
+    },
+    []
+  );
 
   return (
-    <DetailPageLayout title="PPL Antrenman" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="PPL Antrenman">
       <div className="space-y-6">
         {/* Tracker Card */}
         <SportCard
           data={data.sport}
-          updateSection={(key, value) => updateSection("sport", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Exercise Table */}
@@ -41,7 +45,7 @@ export default function SportPage() {
                   ...data.sport.exercises,
                   [data.sport.workout_type]: exercises,
                 };
-                updateSection("sport", "exercises", newExercises);
+                updateSection("exercises", newExercises);
               }}
               isVolumeDay={data.sport.workout_type === "Push V" || data.sport.workout_type === "Pull V"}
             />
@@ -59,12 +63,6 @@ export default function SportPage() {
           />
         </div>
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

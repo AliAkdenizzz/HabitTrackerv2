@@ -15,6 +15,8 @@
 
 # production
 /build
+/mcp/build
+/mcp/node_modules
 
 # misc
 .DS_Store
@@ -42,3 +44,7 @@ next-env.d.ts
 *.swp
 *.swo
 *~
+
+# Claude Code
+CLAUDE.md
+.claude/

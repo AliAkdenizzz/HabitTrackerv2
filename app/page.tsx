@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Mail, Lock, User, Github } from "lucide-react";
-import { useAuth } from "@/lib/hooks/use-auth";
+import { login, signup } from "@/lib/actions/auth";
 
 export default function AuthPage() {
+  const router = useRouter();
   const [isLogin, setIsLogin] = useState(true);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -12,18 +14,28 @@ export default function AuthPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login, signup } = useAuth();
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
+      const formData = new FormData();
+      formData.set("email", email);
+      formData.set("password", password);
+
+      let result;
       if (isLogin) {
-        await login(email, password);
+        result = await login(formData);
       } else {
-        await signup(name, email, password);
+        formData.set("name", name);
+        result = await signup(formData);
+      }
+
+      if (result.error) {
+        setError(result.error);
+      } else {
+        router.push("/dashboard");
       }
     } catch (err: any) {
       setError(err.message || "Bir hata oluştu");
@@ -73,7 +85,7 @@ export default function AuthPage() {
 
           {/* Error Message */}
           {error && (
-            <div className="bg-red-500/10 border border-red-500/50 text-red-400 px-4 py-3 rounded-xl text-sm">
+            <div className="bg-red-500/10 border border-red-500/50 text-red-400 px-4 py-3 rounded-xl text-sm mb-4">
               {error}
             </div>
           )}

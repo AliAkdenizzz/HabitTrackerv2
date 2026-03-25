@@ -1,27 +1,32 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { SwimmingCard } from "@/components/trackers/swimming-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry } from "@/types";
 
 export default function SwimmingPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["swimming"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        swimming: { ...prev.swimming, [key]: value },
+      }));
+    },
+    []
+  );
 
   return (
-    <DetailPageLayout title="Yüzme" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="Yüzme">
       <div className="space-y-6">
         {/* Tracker Card */}
         <SwimmingCard
           data={data.swimming}
-          updateSection={(key, value) => updateSection("swimming", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Notes Section */}
@@ -35,12 +40,6 @@ export default function SwimmingPage() {
           />
         </div>
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

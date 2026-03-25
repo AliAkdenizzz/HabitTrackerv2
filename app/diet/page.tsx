@@ -1,15 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry, Meal, MealUnit } from "@/types";
 import { Label } from "@/components/ui/label";
 import { InputNumber } from "@/components/ui/input-number";
 import { Slider } from "@/components/ui/slider";
 import { Plus, Trash2, Zap } from "lucide-react";
-import { Meal, MealUnit } from "@/types";
 
 // Hazır yemek veritabanı
 const QUICK_FOODS = [
@@ -33,18 +31,23 @@ type EditingField = "content" | "amount" | "fat" | "carb" | "protein" | "calorie
 
 export default function DietPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
+
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["diet"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        diet: { ...prev.diet, [key]: value },
+      }));
+    },
+    []
+  );
 
   const [mealInput, setMealInput] = useState("");
   const [showQuickFoods, setShowQuickFoods] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingField, setEditingField] = useState<EditingField>(null);
   const [editingValue, setEditingValue] = useState("");
-
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
 
   const meals = data.diet.meals;
 
@@ -84,7 +87,7 @@ export default function DietPage() {
       ...parsed,
     };
 
-    updateSection("diet", "meals", [...meals, newMeal]);
+    updateSection("meals", [...meals, newMeal]);
     setMealInput("");
   };
 
@@ -100,11 +103,11 @@ export default function DietPage() {
       carb: food.carb,
       protein: food.protein,
     };
-    updateSection("diet", "meals", [...meals, newMeal]);
+    updateSection("meals", [...meals, newMeal]);
   };
 
   const removeMeal = (id: number) => {
-    updateSection("diet", "meals", meals.filter((m) => m.id !== id));
+    updateSection("meals", meals.filter((m) => m.id !== id));
   };
 
   // Double-click editing
@@ -151,7 +154,7 @@ export default function DietPage() {
       return m;
     });
 
-    updateSection("diet", "meals", updated);
+    updateSection("meals", updated);
     setEditingId(null);
     setEditingField(null);
     setEditingValue("");
@@ -210,7 +213,7 @@ export default function DietPage() {
   );
 
   return (
-    <DetailPageLayout title="Beslenme & Kilo" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="Beslenme & Kilo">
       <div className="space-y-6">
         {/* Weight & Adherence */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
@@ -220,7 +223,7 @@ export default function DietPage() {
               <InputNumber
                 step={0.1}
                 value={data.diet.weight_morning}
-                onChange={(v) => updateSection("diet", "weight_morning", v)}
+                onChange={(v) => updateSection("weight_morning", v)}
               />
             </div>
             <div>
@@ -228,7 +231,7 @@ export default function DietPage() {
               <InputNumber
                 step={0.1}
                 value={data.diet.weight_evening}
-                onChange={(v) => updateSection("diet", "weight_evening", v)}
+                onChange={(v) => updateSection("weight_evening", v)}
               />
             </div>
           </div>
@@ -236,7 +239,7 @@ export default function DietPage() {
             <Label>Plana Sadakat</Label>
             <Slider
               value={data.diet.daily_plan_adherence}
-              onChange={(v) => updateSection("diet", "daily_plan_adherence", v)}
+              onChange={(v) => updateSection("daily_plan_adherence", v)}
               min={0}
               max={100}
             />
@@ -325,7 +328,6 @@ export default function DietPage() {
                   key={meal.id}
                   className="grid grid-cols-12 gap-1 px-4 py-3 items-center hover:bg-zinc-800/50 transition-colors group"
                 >
-                  {/* Amount */}
                   <div className="col-span-2">
                     {renderEditableCell(
                       meal,
@@ -334,8 +336,6 @@ export default function DietPage() {
                       "text-xs text-zinc-500 font-mono"
                     )}
                   </div>
-
-                  {/* Content */}
                   <div className="col-span-3">
                     {renderEditableCell(
                       meal,
@@ -344,52 +344,18 @@ export default function DietPage() {
                       "text-sm font-medium text-cyan-400 truncate block"
                     )}
                   </div>
-
-                  {/* Fat */}
                   <div className="col-span-1 text-right">
-                    {renderEditableCell(
-                      meal,
-                      "fat",
-                      meal.fat?.toFixed(1),
-                      "text-xs text-zinc-400 font-mono",
-                      true
-                    )}
+                    {renderEditableCell(meal, "fat", meal.fat?.toFixed(1), "text-xs text-zinc-400 font-mono", true)}
                   </div>
-
-                  {/* Carb */}
                   <div className="col-span-2 text-right">
-                    {renderEditableCell(
-                      meal,
-                      "carb",
-                      meal.carb?.toFixed(1),
-                      "text-xs text-zinc-400 font-mono",
-                      true
-                    )}
+                    {renderEditableCell(meal, "carb", meal.carb?.toFixed(1), "text-xs text-zinc-400 font-mono", true)}
                   </div>
-
-                  {/* Protein */}
                   <div className="col-span-1 text-right">
-                    {renderEditableCell(
-                      meal,
-                      "protein",
-                      meal.protein?.toFixed(1),
-                      "text-xs text-zinc-400 font-mono",
-                      true
-                    )}
+                    {renderEditableCell(meal, "protein", meal.protein?.toFixed(1), "text-xs text-zinc-400 font-mono", true)}
                   </div>
-
-                  {/* Calories */}
                   <div className="col-span-2 text-right">
-                    {renderEditableCell(
-                      meal,
-                      "calories",
-                      meal.calories,
-                      "text-sm text-violet-400 font-mono font-bold",
-                      true
-                    )}
+                    {renderEditableCell(meal, "calories", meal.calories, "text-sm text-violet-400 font-mono font-bold", true)}
                   </div>
-
-                  {/* Delete */}
                   <div className="col-span-1 flex justify-end">
                     <button
                       onClick={() => removeMeal(meal.id)}
@@ -428,12 +394,6 @@ export default function DietPage() {
           </div>
         )}
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

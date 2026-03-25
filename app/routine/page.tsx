@@ -1,27 +1,32 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { RoutineCard } from "@/components/trackers/routine-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry } from "@/types";
 
 export default function RoutinePage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["routine"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        routine: { ...prev.routine, [key]: value },
+      }));
+    },
+    []
+  );
 
   return (
-    <DetailPageLayout title="Genel Rutinler" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="Genel Rutinler">
       <div className="space-y-6">
         {/* Tracker Card */}
         <RoutineCard
           data={data.routine}
-          updateSection={(key, value) => updateSection("routine", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Notes Section */}
@@ -35,12 +40,6 @@ export default function RoutinePage() {
           />
         </div>
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

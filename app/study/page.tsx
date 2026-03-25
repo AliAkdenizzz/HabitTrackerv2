@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { StudyCard } from "@/components/trackers/study-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry } from "@/types";
 import { Label } from "@/components/ui/label";
 import {
   GraduationCap,
@@ -15,20 +14,24 @@ import {
   Trash2,
   GripVertical,
   Check,
-  X,
 } from "lucide-react";
 
 export default function StudyPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
   const [newSubject, setNewSubject] = useState("");
   const [editingPlan, setEditingPlan] = useState(false);
   const [targetInput, setTargetInput] = useState("");
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["study"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        study: { ...prev.study, [key]: value },
+      }));
+    },
+    []
+  );
 
   const planOrder = data.study.plan_order || [
     "Signal & Systems",
@@ -46,16 +49,15 @@ export default function StudyPage() {
   const addSubjectToPlan = () => {
     if (!newSubject.trim()) return;
     const newPlan = [...planOrder, newSubject.trim()];
-    updateSection("study", "plan_order", newPlan);
+    updateSection("plan_order", newPlan);
     setNewSubject("");
   };
 
   const removeSubjectFromPlan = (index: number) => {
     const newPlan = planOrder.filter((_, i) => i !== index);
-    updateSection("study", "plan_order", newPlan);
-    // Adjust current index if needed
+    updateSection("plan_order", newPlan);
     if (data.study.current_plan_index >= newPlan.length) {
-      updateSection("study", "current_plan_index", 0);
+      updateSection("current_plan_index", 0);
     }
   };
 
@@ -64,24 +66,20 @@ export default function StudyPage() {
     const newIndex = direction === "up" ? index - 1 : index + 1;
     if (newIndex < 0 || newIndex >= newPlan.length) return;
     [newPlan[index], newPlan[newIndex]] = [newPlan[newIndex], newPlan[index]];
-    updateSection("study", "plan_order", newPlan);
+    updateSection("plan_order", newPlan);
   };
 
   const setCurrentSubject = (index: number) => {
-    updateSection("study", "current_plan_index", index);
+    updateSection("current_plan_index", index);
   };
 
   return (
-    <DetailPageLayout
-      title="Ders Çalışma"
-      onSave={handleSave}
-      isSaving={isSaving}
-    >
+    <DetailPageLayout title="Ders Çalışma">
       <div className="space-y-6">
         {/* Main Tracker Card */}
         <StudyCard
           data={data.study}
-          updateSection={(key, value) => updateSection("study", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Study Plan Configuration */}
@@ -217,7 +215,7 @@ export default function StudyPage() {
           </div>
           <textarea
             value={data.study.notes || ""}
-            onChange={(e) => updateSection("study", "notes", e.target.value)}
+            onChange={(e) => updateSection("notes", e.target.value)}
             placeholder="Bugün çalışırken öğrendiklerin, zorlandığın konular, ilerlemen..."
             className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white placeholder-zinc-600 focus:border-blue-500 focus:ring-blue-500/50 focus:ring-1 focus:outline-none transition-all min-h-[120px] resize-none"
           />
@@ -241,7 +239,7 @@ export default function StudyPage() {
                 onChange={(e) => setTargetInput(e.target.value)}
                 onBlur={() => {
                   const parsed = parseInt(targetInput);
-                  updateSection("study", "total_target_minutes", parsed > 0 ? parsed : 120);
+                  updateSection("total_target_minutes", parsed > 0 ? parsed : 120);
                   setTargetInput("");
                 }}
                 className="w-full bg-black border border-zinc-800 rounded-xl px-4 py-3 text-white font-mono text-lg focus:outline-none focus:border-amber-500 mt-2"
@@ -253,11 +251,7 @@ export default function StudyPage() {
                 type="number"
                 value={data.study.current_plan_index || 0}
                 onChange={(e) =>
-                  updateSection(
-                    "study",
-                    "current_plan_index",
-                    parseInt(e.target.value) || 0
-                  )
+                  updateSection("current_plan_index", parseInt(e.target.value) || 0)
                 }
                 min={0}
                 max={planOrder.length - 1}
@@ -267,12 +261,6 @@ export default function StudyPage() {
           </div>
         </div>
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }

@@ -1,20 +1,25 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import { DetailPageLayout } from "@/components/layout/detail-page-layout";
 import { BookCard } from "@/components/trackers/book-card";
-import { useDailyData } from "@/hooks/use-daily-data";
-import { useSaveEntry } from "@/hooks/use-save-entry";
-import { Toast } from "@/components/ui/toast";
+import { getInitialState } from "@/lib/initial-state";
+import { DailyEntry } from "@/types";
 import { BookOpen, HelpCircle, FileText, MessageCircle, BookMarked } from "lucide-react";
 
 export default function BookPage() {
   const today = new Date().toISOString().split("T")[0];
-  const { data, updateSection } = useDailyData(today);
-  const { saveEntry, isSaving, showToast, setShowToast } = useSaveEntry();
+  const [data, setData] = useState<DailyEntry>(() => getInitialState(today));
 
-  const handleSave = async () => {
-    await saveEntry(today, data);
-  };
+  const updateSection = useCallback(
+    (key: keyof DailyEntry["book"], value: any) => {
+      setData((prev) => ({
+        ...prev,
+        book: { ...prev.book, [key]: value },
+      }));
+    },
+    []
+  );
 
   const sections = [
     {
@@ -78,12 +83,12 @@ export default function BookPage() {
   };
 
   return (
-    <DetailPageLayout title="Derin Okuma & Flow" onSave={handleSave} isSaving={isSaving}>
+    <DetailPageLayout title="Derin Okuma & Flow">
       <div className="space-y-6">
         {/* Tracker Card */}
         <BookCard
           data={data.book}
-          updateSection={(key, value) => updateSection("book", key, value)}
+          updateSection={updateSection}
         />
 
         {/* Reading Reflection Sections */}
@@ -104,7 +109,7 @@ export default function BookPage() {
               </div>
               <textarea
                 value={data.book[section.key] || ""}
-                onChange={(e) => updateSection("book", section.key, e.target.value)}
+                onChange={(e) => updateSection(section.key, e.target.value)}
                 placeholder={section.placeholder}
                 className={`w-full bg-black border border-zinc-800 rounded-xl p-4 text-white placeholder-zinc-600 ${colors.focus} focus:ring-1 focus:outline-none transition-all min-h-[100px] resize-none`}
               />
@@ -112,12 +117,6 @@ export default function BookPage() {
           );
         })}
       </div>
-
-      <Toast
-        message="Veriler başarıyla kaydedildi!"
-        show={showToast}
-        onClose={() => setShowToast(false)}
-      />
     </DetailPageLayout>
   );
 }
